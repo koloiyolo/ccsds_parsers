@@ -4,4 +4,4 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-deku = "0.21.0"
+deku = { workspace = true }
