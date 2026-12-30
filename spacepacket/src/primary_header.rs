@@ -30,7 +30,7 @@ pub struct PrimaryHeader {
     ///
     /// This 16-bit field shall contain a length count that equals one fewer than the
     /// length (in octets) of the Packet Data Field.
-    #[deku(bits = 16)]
+    #[deku(bytes = 2)]
     pub packet_data_length: u16,
 }
 

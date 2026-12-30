@@ -3,22 +3,34 @@ use std::time::Instant;
 
 use space_data_link::TelemetryTransferFrame;
 
+const ITERATIONS: usize = 1_000_000;
+const NANOS_IN_SECOND: f64 = 1_000_000_000.0;
+
 fn main() {
     let packet = vec![0xa5, 0xb3, 0x12, 0x34, 0xab, 0xcd, 0xff];
-    let iterations = 10_000_000;
 
     let start = Instant::now();
 
-    for _ in 0..iterations {
-        let result = TelemetryTransferFrame::try_from(black_box(packet.clone()));
-        let _ = black_box(result);
+    for _ in 0..ITERATIONS {
+        let _ = TelemetryTransferFrame::try_from(black_box(packet.clone()));
     }
+    let declarative_elapsed = start.elapsed();
 
-    let elapsed = start.elapsed();
-
-    println!("Total: {elapsed:?}");
+    println!("\nTelemetry Transfer Frame parsing throughput p/s");
+    let header = "|    Type     | Throughput (p/s) \t| Total \t| Iteration \t| ";
+    println!("{header}");
+    let width = header.chars().fold(0, |column, ch| {
+        if ch == '\t' {
+            (column / 8 + 1) * 8
+        } else {
+            column + 1
+        }
+    });
+    println!("{:-<width$}", "", width = width);
     println!(
-        "Per iteration: {:.3} ns",
-        elapsed.as_nanos() as f64 / iterations as f64
+        "| Declarative | {:.3} p/s\t\t| {declarative_elapsed:?}\t| {:.3}ns\t|",
+        ITERATIONS as f64 / declarative_elapsed.as_nanos() as f64 * NANOS_IN_SECOND,
+        declarative_elapsed.as_nanos() as f64 / ITERATIONS as f64
     );
+    println!();
 }
