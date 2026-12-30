@@ -1,4 +1,4 @@
-use common::{ParserError, extract_value_from_left};
+use common::ParserError;
 use deku::{DekuContainerWrite, DekuRead, DekuSize, DekuWrite};
 
 const DEFAULT_DISPLAY_PREFIX: &str = "  ";
@@ -36,51 +36,6 @@ pub struct PrimaryHeader {
 
 impl PrimaryHeader {
     pub const SIZE: usize = 6;
-}
-
-impl TryFrom<&Vec<u8>> for PrimaryHeader {
-    type Error = ParserError;
-
-    fn try_from(frame: &Vec<u8>) -> Result<Self, Self::Error> {
-        if frame.len() < Self::SIZE {
-            return Err(ParserError::InvalidFrameLength {
-                expected_size_bytes: Self::SIZE,
-                received_size_bytes: frame.len(),
-            });
-        }
-
-        let first_octets_pair = u16::from_be_bytes([frame[0], frame[1]]);
-        let packet_version_number = extract_value_from_left(first_octets_pair, 0, 3) as u8;
-
-        let packet_type = PacketType::try_from(extract_value_from_left(
-            first_octets_pair,
-            PacketType::SPP_HEADER_POSITION as u16,
-            1,
-        ) as u8)?;
-        let secondary_header_flag = SecondaryHeaderFlag::try_from(extract_value_from_left(
-            first_octets_pair,
-            SecondaryHeaderFlag::SPP_HEADER_POSITION as u16,
-            1,
-        ) as u8)?;
-
-        let application_process_id = extract_value_from_left(first_octets_pair, 5, 11);
-
-        let second_octets_pair = u16::from_be_bytes([frame[2], frame[3]]);
-        let sequence_flags =
-            SequenceFlags::try_from(extract_value_from_left(second_octets_pair, 0, 2) as u8)?;
-        let packet_sequence_count = extract_value_from_left(second_octets_pair, 2, 14);
-
-        let packet_data_length = u16::from_be_bytes([frame[4], frame[5]]);
-        Ok(Self {
-            packet_version_number,
-            packet_type,
-            secondary_header_flag,
-            application_process_id,
-            sequence_flags,
-            packet_sequence_count,
-            packet_data_length,
-        })
-    }
 }
 
 impl std::fmt::Display for PrimaryHeader {
@@ -158,6 +113,7 @@ impl PacketType {
     const TELEMETRY_VALUE: u8 = 0b0;
     const TELECOMMAND_VALUE: u8 = 0b1;
     /// Bit 3 of the Packet Primary Header shall contain the Packet Type.
+    #[allow(unused)]
     const SPP_HEADER_POSITION: usize = 3;
 }
 
@@ -212,6 +168,7 @@ impl SecondaryHeaderFlag {
     const NOT_PRESENT_VALUE: u8 = 0b0;
     const PRESENT_VALUE: u8 = 0b1;
     /// Bit 4 of the Packet Primary Header shall contain the Secondary Header Flag.
+    #[allow(unused)]
     const SPP_HEADER_POSITION: usize = 4;
 }
 
