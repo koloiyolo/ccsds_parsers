@@ -196,6 +196,13 @@ impl TryFrom<&[u8]> for TransferFramePrimaryHeader {
     type Error = ParserError;
 
     fn try_from(value: &[u8]) -> Result<Self, Self::Error> {
+        let frame_len = value.len();
+        if frame_len < TMTF_PRIMARY_HEADER_SIZE {
+            return Err(ParserError::InvalidFrameLength {
+                expected_size_bytes: TMTF_PRIMARY_HEADER_SIZE,
+                received_size_bytes: frame_len,
+            });
+        }
         let master_channel_frame_count = value[2];
         let virtual_channel_frame_count = value[3];
         let primary_header_head = u16::from_be_bytes([value[0], value[1]]);
