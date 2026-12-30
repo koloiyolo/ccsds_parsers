@@ -1,13 +1,34 @@
-use common::{ParserError, extract_value_from_left};
+use deku::{DekuBitField, DekuContainerWrite, DekuRead, DekuSize, DekuWrite};
 
+#[allow(unused)]
 const TMTF_DATA_FIELD_STATUS_BIT_OFFSET: u16 = 32;
 
-const TMTF_PRIMARY_HEADER_SIZE: usize = 6;
+pub const TMTF_PRIMARY_HEADER_SIZE: usize = 6;
 
-#[derive(Debug, Clone, Copy)]
+/// # Operational Control Field Flag
+/// Bit 15 of the Transfer Frame Primary Header shall contain the Operational Control Field Flag.
+///
+/// The Operational Control Field Flag shall indicate the presence or absence of the
+/// Operational Control Field. It shall be ‘1’ if the Operational Control Field is present; it shall
+/// be ‘0’ if the Operational Control Field is not present.
+///
+/// The Operational Control Field Flag shall be static within the associated Master or
+/// Virtual Channel throughout a Mission Phase.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, DekuRead, DekuWrite, DekuSize, DekuBitField,
+)]
+#[repr(u8)]
+#[deku(
+    bits = "1",
+    id_type = "u8",
+    ctx = "_: deku::ctx::Endian",
+    ctx_default = "deku::ctx::Endian::Big"
+)]
 pub enum OperationalControlFieldFlag {
-    NotPresent = 0,
-    Present = 1,
+    #[deku(id = 0)]
+    NotPresent,
+    #[deku(id = 1)]
+    Present,
 }
 
 impl std::fmt::Display for OperationalControlFieldFlag {
@@ -19,25 +40,30 @@ impl std::fmt::Display for OperationalControlFieldFlag {
     }
 }
 
-impl TryFrom<u8> for OperationalControlFieldFlag {
-    type Error = ParserError;
-    fn try_from(value: u8) -> Result<Self, Self::Error> {
-        let result = match value {
-            0 => OperationalControlFieldFlag::NotPresent,
-            1 => OperationalControlFieldFlag::Present,
-            _ => Err(ParserError::ValueOutOfBounds {
-                value: value.to_string(),
-                parsed_type: "OperationalControlFieldFlag".into(),
-            })?,
-        };
-        Ok(result)
-    }
-}
-
-#[derive(Debug, Clone, Copy)]
+/// # Transfer Frame Secondary Header Flag
+/// Bit 32 of the Transfer Frame Primary Header shall contain the Transfer Frame Secondary Header Flag.
+/// CCSDS RECOMMENDED STANDARD FOR TM SPACE DATA LINK PROTOCOL CCSDS 132.0-B-3 Page 4-6 October 2021
+///
+///  The Transfer Frame Secondary Header Flag shall signal the presence or absence
+/// of the Transfer Frame Secondary Header. It shall be ‘1’ if a Transfer Frame Secondary
+/// Header is present; it shall be ‘0’ if a Transfer Frame Secondary Header is not present.
+///
+/// The Transfer Frame Secondary Header Flag shall be static within the associated Master or Virtual Channel throughout a Mission Phase.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, DekuRead, DekuWrite, DekuSize, DekuBitField,
+)]
+#[repr(u8)]
+#[deku(
+    bits = "1",
+    id_type = "u8",
+    ctx = "_: deku::ctx::Endian",
+    ctx_default = "deku::ctx::Endian::Big"
+)]
 pub enum SecondaryHeaderFlag {
-    NotPresent = 0,
-    Present = 1,
+    #[deku(id = 0)]
+    NotPresent,
+    #[deku(id = 1)]
+    Present,
 }
 
 impl std::fmt::Display for SecondaryHeaderFlag {
@@ -49,24 +75,12 @@ impl std::fmt::Display for SecondaryHeaderFlag {
     }
 }
 
-impl TryFrom<u8> for SecondaryHeaderFlag {
-    type Error = ParserError;
-    fn try_from(value: u8) -> Result<Self, Self::Error> {
-        let result = match value {
-            0 => SecondaryHeaderFlag::NotPresent,
-            1 => SecondaryHeaderFlag::Present,
-            _ => Err(ParserError::ValueOutOfBounds {
-                value: value.to_string(),
-                parsed_type: "SecondaryHeaderFlag".into(),
-            })?,
-        };
-        Ok(result)
-    }
-}
-
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, DekuRead, DekuWrite, DekuSize)]
+#[deku(endian = "big")]
 pub struct MasterChannelIdentifier {
+    #[deku(bits = 2)]
     pub transfer_frame_version_number: u8,
+    #[deku(bits = 10)]
     pub spacecraft_id: u16,
 }
 
@@ -85,23 +99,25 @@ impl std::fmt::Display for MasterChannelIdentifier {
     }
 }
 
-impl From<u16> for MasterChannelIdentifier {
-    fn from(value: u16) -> Self {
-        let transfer_frame_version_number = extract_value_from_left(value, 0, 2) as u8;
-        let spacecraft_id = extract_value_from_left(value, 2, 10);
-        MasterChannelIdentifier {
-            transfer_frame_version_number,
-            spacecraft_id,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy)]
+/// # Transfer Frame Data Field Status
+/// This 16-bit field shall be sub-divided into five sub-fields, as follows:
+///
+/// * Transfer Frame Secondary Header Flag (1 bit, mandatory);
+/// * Synchronization Flag (1 bit, mandatory);
+/// * Packet Order Flag (1 bit, mandatory);
+/// * Segment Length Identifier (2 bits, mandatory);
+/// * First Header Pointer (11 bits, mandatory).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, DekuRead, DekuWrite, DekuSize)]
+#[deku(endian = "big")]
 pub struct TransferFrameDataFieldStatus {
     pub secondary_header_flag: SecondaryHeaderFlag,
+    #[deku(bits = 1)]
     pub synchronization_flag: u8,
+    #[deku(bits = 1)]
     pub packet_order_flag: u8,
+    #[deku(bits = 2)]
     pub segment_length_id: u8,
+    #[deku(bits = 11)]
     pub first_header_pointer: u16,
 }
 
@@ -119,42 +135,17 @@ impl std::fmt::Display for TransferFrameDataFieldStatus {
     }
 }
 
-impl TryFrom<&[u8]> for TransferFrameDataFieldStatus {
-    type Error = ParserError;
-    fn try_from(value: &[u8]) -> Result<Self, Self::Error> {
-        let tf_data_field = u16::from_be_bytes([value[4], value[5]]);
-        let secondary_header_flag = SecondaryHeaderFlag::try_from(extract_value_from_left(
-            tf_data_field,
-            32 - TMTF_DATA_FIELD_STATUS_BIT_OFFSET,
-            1,
-        ) as u8)?;
-        let synchronization_flag =
-            extract_value_from_left(tf_data_field, 33 - TMTF_DATA_FIELD_STATUS_BIT_OFFSET, 1) as u8;
-        let packet_order_flag =
-            extract_value_from_left(tf_data_field, 34 - TMTF_DATA_FIELD_STATUS_BIT_OFFSET, 1) as u8;
-        let segment_length_id =
-            extract_value_from_left(tf_data_field, 35 - TMTF_DATA_FIELD_STATUS_BIT_OFFSET, 2) as u8;
-        let first_header_pointer =
-            extract_value_from_left(tf_data_field, 37 - TMTF_DATA_FIELD_STATUS_BIT_OFFSET, 11);
-        Ok(Self {
-            secondary_header_flag,
-            synchronization_flag,
-            packet_order_flag,
-            segment_length_id,
-            first_header_pointer,
-        })
-    }
-}
-
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, DekuRead, DekuWrite, DekuSize)]
 pub struct TransferFramePrimaryHeader {
     pub master_channel_id: MasterChannelIdentifier,
+    #[deku(bits = 3)]
     pub virtual_channel_id: u8,
     pub operational_control_field_flag: OperationalControlFieldFlag,
+    #[deku(bytes = 1)]
     pub master_channel_frame_count: u8,
+    #[deku(bytes = 1)]
     pub virtual_channel_frame_count: u8,
     pub transfer_frame_data_field_status: TransferFrameDataFieldStatus,
-    pub frame: [u8; TMTF_PRIMARY_HEADER_SIZE],
 }
 
 impl std::fmt::Display for TransferFramePrimaryHeader {
@@ -188,83 +179,20 @@ impl std::fmt::Display for TransferFramePrimaryHeader {
             "  Data Field Status:\n{}",
             self.transfer_frame_data_field_status
         )?;
-        write!(f, "  Frame: {}", hex::encode(self.frame))
-    }
-}
-
-impl TryFrom<&[u8]> for TransferFramePrimaryHeader {
-    type Error = ParserError;
-
-    fn try_from(value: &[u8]) -> Result<Self, Self::Error> {
-        let frame_len = value.len();
-        if frame_len < TMTF_PRIMARY_HEADER_SIZE {
-            return Err(ParserError::InvalidFrameLength {
-                expected_size_bytes: TMTF_PRIMARY_HEADER_SIZE,
-                received_size_bytes: frame_len,
-            });
-        }
-        let master_channel_frame_count = value[2];
-        let virtual_channel_frame_count = value[3];
-        let primary_header_head = u16::from_be_bytes([value[0], value[1]]);
-        let master_channel_id = MasterChannelIdentifier::from(primary_header_head);
-        let virtual_channel_id = extract_value_from_left(primary_header_head, 12, 3) as u8;
-        let operational_control_field_flag = OperationalControlFieldFlag::try_from(
-            extract_value_from_left(primary_header_head, 15, 1) as u8,
-        )?;
-        let transfer_frame_data_field_status = TransferFrameDataFieldStatus::try_from(value)?;
-        let frame = value[..TMTF_PRIMARY_HEADER_SIZE]
-            .try_into()
-            .expect("Enforced by const value");
-        Ok(Self {
-            master_channel_id,
-            virtual_channel_id,
-            operational_control_field_flag,
-            master_channel_frame_count,
-            virtual_channel_frame_count,
-            transfer_frame_data_field_status,
-            frame,
-        })
+        write!(
+            f,
+            "  Frame: {}",
+            hex::encode(
+                self.to_bytes()
+                    .expect("Deku::to_bytes() failed, invalid data")
+            )
+        )
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_operational_control_field_flag_is_converted() {
-        assert!(matches!(
-            OperationalControlFieldFlag::try_from(0).expect("Checked value"),
-            OperationalControlFieldFlag::NotPresent
-        ));
-        assert!(matches!(
-            OperationalControlFieldFlag::try_from(1).expect("Checked value"),
-            OperationalControlFieldFlag::Present
-        ));
-        assert!(OperationalControlFieldFlag::try_from(3).is_err())
-    }
-
-    #[test]
-    fn test_secondary_header_flag_is_converted() {
-        assert!(matches!(
-            SecondaryHeaderFlag::try_from(0).expect("Checked value"),
-            SecondaryHeaderFlag::NotPresent
-        ));
-        assert!(matches!(
-            SecondaryHeaderFlag::try_from(1).expect("Checked value"),
-            SecondaryHeaderFlag::Present
-        ));
-        assert!(SecondaryHeaderFlag::try_from(3).is_err())
-    }
-
-    #[test]
-    fn master_channel_identifier_is_parsed() {
-        let value = 0xa5b3;
-        let identifier = MasterChannelIdentifier::from(value);
-
-        assert_eq!(identifier.transfer_frame_version_number, 2);
-        assert_eq!(identifier.spacecraft_id, 0b1001011011);
-    }
 
     #[test]
     fn transfer_frame_primary_header_is_parsed() {
@@ -281,5 +209,17 @@ mod tests {
         assert_eq!(header.master_channel_frame_count, 0x12);
         assert_eq!(header.virtual_channel_frame_count, 0x34);
         // assert_eq!(header.transfer_frame_data_field_status, 0xabcd);
+    }
+
+    #[test]
+    fn ensure_tf_datafield_status_parses_correctly() {
+        let frame = vec![0b10101011, 0b11001101];
+
+        let result = TransferFrameDataFieldStatus::try_from(frame.as_slice()).unwrap();
+        assert_eq!(result.secondary_header_flag, SecondaryHeaderFlag::Present);
+        assert_eq!(result.synchronization_flag, 0);
+        assert_eq!(result.packet_order_flag, 1);
+        assert_eq!(result.segment_length_id, 0b01);
+        assert_eq!(result.first_header_pointer, 973)
     }
 }

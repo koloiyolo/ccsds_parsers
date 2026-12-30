@@ -3,7 +3,9 @@ use common::ParserError;
 use crate::telemetry::{
     crc::Crc16Check,
     operational_control_field::OperationalControlField,
-    primary_header::{OperationalControlFieldFlag, TransferFramePrimaryHeader},
+    primary_header::{
+        OperationalControlFieldFlag, TMTF_PRIMARY_HEADER_SIZE, TransferFramePrimaryHeader,
+    },
 };
 
 /// https://ccsds.org/publications/bluebooks/entry/3274/
@@ -18,7 +20,8 @@ impl TryFrom<Vec<u8>> for TelemetryTransferFrame {
     type Error = ParserError;
 
     fn try_from(frame: Vec<u8>) -> Result<Self, Self::Error> {
-        let primary_header = TransferFramePrimaryHeader::try_from(frame.as_slice())?;
+        let primary_header =
+            TransferFramePrimaryHeader::try_from(&frame[..TMTF_PRIMARY_HEADER_SIZE])?;
         let operational_control_field = match primary_header.operational_control_field_flag {
             OperationalControlFieldFlag::Present => {
                 Some(OperationalControlField::try_from(frame.as_slice())?)

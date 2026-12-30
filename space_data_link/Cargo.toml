@@ -15,3 +15,7 @@ hex = { workspace = true }
 [[bench]]
 name = "tmtf"
 harness = false
+
+[[bench]]
+name = "tmtf_header"
+harness = false
