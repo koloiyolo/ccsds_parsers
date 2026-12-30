@@ -29,14 +29,6 @@ doc = false
 bench = false
 
 [[bin]]
-name = "spp_old"
-path = "targets/spacepacket_old.rs"
-required-features = ["fuzzer"]
-test = false
-doc = false
-bench = false
-
-[[bin]]
 name = "tmtf"
 path = "targets/space_data_link_tmtf.rs"
 required-features = ["fuzzer"]
