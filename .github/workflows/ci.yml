@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-python@v7
       - uses: astral-sh/setup-uv@v7
       - uses: pre-commit/action@v3.0.1
@@ -25,6 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - name: Run tests
         run: cargo test --workspace
 
@@ -35,6 +39,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - name: Install LLVM coverage tools
         run: |
           rustup component add llvm-tools-preview
@@ -54,10 +60,38 @@ jobs:
           warning: 75
           fail_ci_if_error: true
 
+  fuzz:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - spp
+          - spp_old
+          - tmtf
+          - tctf
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-fuzz
+      - name: fuzz  ${{ matrix.target }}
+        run: |
+          CARGO_PROFILE_RELEASE_DEBUG=1 \
+          CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS=true \
+          CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS=true \
+          cargo fuzz run --sanitizer none \
+          --target x86_64-unknown-linux-gnu ${{ matrix.target }} -- -max_total_time=${{ inputs.seconds || '600' }}
+
   bench:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - name: Run benchmarks
         run: cargo bench
 

@@ -37,7 +37,7 @@ doc = false
 bench = false
 
 [[bin]]
-name = "TMTF"
+name = "tmtf"
 path = "targets/space_data_link_tmtf.rs"
 required-features = ["fuzzer"]
 test = false
@@ -45,7 +45,7 @@ doc = false
 bench = false
 
 [[bin]]
-name = "TCTF"
+name = "tctf"
 path = "targets/space_data_link_tctf.rs"
 required-features = ["fuzzer"]
 test = false
