@@ -1,0 +1,53 @@
+[package]
+name = "fuzz"
+edition.workspace = true
+edition.version = true
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[features]
+default = ["fuzzer"]
+# libFuzzer and the fuzz targets. Without it, the `replay` program builds anywhere, also for Miri.
+fuzzer = ["dep:libfuzzer-sys"]
+
+[dependencies]
+space_data_link = { workspace = true }
+spacepacket = { workspace = true }
+deku = { workspace = true }
+
+libfuzzer-sys = { version = "0.4", optional = true }
+
+
+[[bin]]
+name = "spp"
+path = "targets/spacepacket.rs"
+required-features = ["fuzzer"]
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "spp_old"
+path = "targets/spacepacket_old.rs"
+required-features = ["fuzzer"]
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "TMTF"
+path = "targets/space_data_link_tmtf.rs"
+required-features = ["fuzzer"]
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "TCTF"
+path = "targets/space_data_link_tctf.rs"
+required-features = ["fuzzer"]
+test = false
+doc = false
+bench = false
