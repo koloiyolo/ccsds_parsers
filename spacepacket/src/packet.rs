@@ -1,10 +1,6 @@
-use common::ParserError;
 use deku::{DekuContainerWrite, DekuRead, DekuWrite};
 
-use crate::{
-    packet_data_field::PacketDataField,
-    primary_header::{PrimaryHeader, SecondaryHeaderFlag},
-};
+use crate::{packet_data_field::PacketDataField, primary_header::PrimaryHeader};
 
 /// https://ccsds.org/publications/bluebooks/entry/3264/
 ///
@@ -22,27 +18,6 @@ pub struct SpacePacket {
         ctx = "primary_header.packet_data_length as usize, primary_header.secondary_header_flag"
     )]
     pub packet_data: PacketDataField,
-}
-
-impl TryFrom<Vec<u8>> for SpacePacket {
-    type Error = ParserError;
-
-    fn try_from(frame: Vec<u8>) -> Result<Self, Self::Error> {
-        let primary_header = PrimaryHeader::try_from(&frame)?;
-        let packet_data = match primary_header.secondary_header_flag {
-            SecondaryHeaderFlag::NotPresent => frame[PrimaryHeader::SIZE..].to_vec(),
-            SecondaryHeaderFlag::Present => {
-                let secondary_header_size = 0; // TODO: Implement Secondary Header.
-                let offset = PrimaryHeader::SIZE + secondary_header_size;
-                frame[offset..].to_vec()
-            }
-        };
-        let packet_data = PacketDataField { raw: packet_data };
-        Ok(Self {
-            primary_header,
-            packet_data,
-        })
-    }
 }
 
 impl std::fmt::Display for SpacePacket {
@@ -68,9 +43,8 @@ impl std::fmt::Display for SpacePacket {
 
 #[cfg(test)]
 mod tests {
-    use deku::DekuContainerRead;
 
-    use crate::primary_header::{PacketType, SequenceFlags};
+    use crate::primary_header::{PacketType, SecondaryHeaderFlag, SequenceFlags};
 
     use super::*;
 
@@ -81,7 +55,7 @@ mod tests {
 
     #[test]
     fn parse_example_spp_frame() {
-        let spp = SpacePacket::try_from(EXAMPLE_FRAME.to_vec()).unwrap();
+        let spp = SpacePacket::try_from(EXAMPLE_FRAME.as_slice()).unwrap();
         assert_eq!(spp.primary_header.packet_version_number, 0b000);
         assert_eq!(spp.primary_header.packet_type, PacketType::Telemetry);
         assert_eq!(
@@ -99,21 +73,10 @@ mod tests {
     }
 
     #[test]
-    fn ensure_declarative_output_matches_imperative() {
-        let imperative_spp = SpacePacket::try_from(EXAMPLE_FRAME.to_vec()).unwrap();
-        let (_, declarative_spp) = SpacePacket::from_bytes((&EXAMPLE_FRAME, 0)).unwrap();
-
-        assert_eq!(
-            imperative_spp.primary_header,
-            declarative_spp.primary_header
-        )
-    }
-
-    #[test]
     fn too_short_spp_frame() {
         let frame = vec![0x0c, 0x00, 0xc0];
 
-        let spp = SpacePacket::try_from(frame);
+        let spp = SpacePacket::try_from(frame.as_slice());
         assert!(spp.is_err());
     }
 }

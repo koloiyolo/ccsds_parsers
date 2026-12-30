@@ -15,7 +15,7 @@ fn main() {
 
     let start = Instant::now();
     for _ in 0..ITERATIONS {
-        let result = PrimaryHeader::try_from(black_box(&packet));
+        let result = PrimaryHeader::try_from(black_box(packet.as_slice()));
         let _ = black_box(result);
     }
     let imperative_elapsed = start.elapsed();
