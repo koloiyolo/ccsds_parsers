@@ -1,5 +1,4 @@
-use common::ParserError;
-use deku::{DekuContainerWrite, DekuRead, DekuSize, DekuWrite};
+use deku::{DekuBitField, DekuContainerWrite, DekuRead, DekuSize, DekuWrite};
 
 const DEFAULT_DISPLAY_PREFIX: &str = "  ";
 
@@ -96,7 +95,9 @@ impl std::fmt::Display for PrimaryHeader {
 /// from Packets used for telecommand (or requesting).
 /// For a telemetry (or reporting) Packet, this bit shall be set to ‘0’;
 /// for a telecommand (or requesting) Packet, this bit shall be set to ‘1’.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, DekuRead, DekuWrite, DekuSize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, DekuRead, DekuWrite, DekuSize, DekuBitField,
+)]
 #[repr(u8)]
 #[deku(
     bits = "1",
@@ -105,7 +106,9 @@ impl std::fmt::Display for PrimaryHeader {
     ctx_default = "deku::ctx::Endian::Big"
 )]
 pub enum PacketType {
+    #[deku(id = 0b0)]
     Telemetry = Self::TELEMETRY_VALUE,
+    #[deku(id = 0b1)]
     Telecommand = Self::TELECOMMAND_VALUE,
 }
 
@@ -115,21 +118,6 @@ impl PacketType {
     /// Bit 3 of the Packet Primary Header shall contain the Packet Type.
     #[allow(unused)]
     const SPP_HEADER_POSITION: usize = 3;
-}
-
-impl TryFrom<u8> for PacketType {
-    type Error = ParserError;
-
-    fn try_from(value: u8) -> Result<Self, Self::Error> {
-        match value {
-            Self::TELEMETRY_VALUE => Ok(Self::Telemetry),
-            Self::TELECOMMAND_VALUE => Ok(Self::Telecommand),
-            _ => Err(ParserError::ValueOutOfBounds {
-                value: value.to_string(),
-                parsed_type: "PacketType".into(),
-            }),
-        }
-    }
 }
 
 impl std::fmt::Display for PacketType {
@@ -151,7 +139,9 @@ impl std::fmt::Display for PacketType {
 /// of the Packet Secondary Header within this Space Packet.
 /// It shall be ‘1’ if a Packet Secondary Header is present;
 /// it shall be ‘0’ if a Packet Secondary Header is not present.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, DekuRead, DekuWrite, DekuSize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, DekuRead, DekuWrite, DekuSize, DekuBitField,
+)]
 #[repr(u8)]
 #[deku(
     bits = "1",
@@ -160,7 +150,9 @@ impl std::fmt::Display for PacketType {
     ctx_default = "deku::ctx::Endian::Big"
 )]
 pub enum SecondaryHeaderFlag {
+    #[deku(id = 0b0)]
     NotPresent = Self::NOT_PRESENT_VALUE,
+    #[deku(id = 0b1)]
     Present = Self::PRESENT_VALUE,
 }
 
@@ -170,21 +162,6 @@ impl SecondaryHeaderFlag {
     /// Bit 4 of the Packet Primary Header shall contain the Secondary Header Flag.
     #[allow(unused)]
     const SPP_HEADER_POSITION: usize = 4;
-}
-
-impl TryFrom<u8> for SecondaryHeaderFlag {
-    type Error = ParserError;
-
-    fn try_from(value: u8) -> Result<Self, Self::Error> {
-        match value {
-            Self::NOT_PRESENT_VALUE => Ok(Self::NotPresent),
-            Self::PRESENT_VALUE => Ok(Self::Present),
-            _ => Err(ParserError::ValueOutOfBounds {
-                value: value.to_string(),
-                parsed_type: "SecondaryHeaderFlag".into(),
-            }),
-        }
-    }
 }
 
 impl std::fmt::Display for SecondaryHeaderFlag {
@@ -206,7 +183,7 @@ impl std::fmt::Display for SecondaryHeaderFlag {
 /// However, the Sequence Flags may be used by the user of the Packet Service to
 /// indicate that the User Data contained within the Space Packet is a segment of a
 /// larger set of application data.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, DekuRead, DekuWrite, DekuSize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, DekuRead, DekuWrite, DekuSize, DekuBitField)]
 #[deku(
     bits = "2",
     id_type = "u8",
@@ -216,12 +193,16 @@ impl std::fmt::Display for SecondaryHeaderFlag {
 #[repr(u8)]
 pub enum SequenceFlags {
     /// `0b00` if the Space Packet contains a continuation segment of User Data.
+    #[deku(id = 0b00)]
     ContinuationSegment = Self::CONTINUATION_SEGMENT_VALUE,
     /// `0b01` if the Space Packet contains the first segment of User Data.
+    #[deku(id = 0b01)]
     StartSegment = Self::START_SEGMENT_VALUE,
     /// `0b10` if the Space Packet contains the last segment of User Data.
+    #[deku(id = 0b10)]
     EndSegment = Self::END_SEGMENT_VALUE,
     /// `0b11` if the Space Packet contains unsegmented User Data.
+    #[deku(id = 0b11)]
     Unsegmented = Self::UNSEGMENTED_VALUE,
 }
 
@@ -238,23 +219,6 @@ impl SequenceFlags {
     /// Bits 16–17 of the Packet Primary Header shall contain the Sequence Flags.
     #[allow(dead_code)]
     const SPP_HEADER_POSITION: usize = 16;
-}
-
-impl TryFrom<u8> for SequenceFlags {
-    type Error = ParserError;
-
-    fn try_from(value: u8) -> Result<Self, Self::Error> {
-        match value {
-            Self::CONTINUATION_SEGMENT_VALUE => Ok(Self::ContinuationSegment),
-            Self::START_SEGMENT_VALUE => Ok(Self::StartSegment),
-            Self::END_SEGMENT_VALUE => Ok(Self::EndSegment),
-            Self::UNSEGMENTED_VALUE => Ok(Self::Unsegmented),
-            _ => Err(ParserError::ValueOutOfBounds {
-                value: value.to_string(),
-                parsed_type: "SequenceFlags".into(),
-            }),
-        }
-    }
 }
 
 impl std::fmt::Display for SequenceFlags {
@@ -337,17 +301,6 @@ mod tests {
 
     #[test]
     fn parse_packet_type_values() {
-        // Imperative implementation
-        assert_eq!(
-            PacketType::try_from(PacketType::TELECOMMAND_VALUE).unwrap(),
-            PacketType::Telecommand
-        );
-        assert_eq!(
-            PacketType::try_from(PacketType::TELEMETRY_VALUE).unwrap(),
-            PacketType::Telemetry
-        );
-        assert!(PacketType::try_from(0b11).is_err());
-
         // Declarative implementation
         let (_, result) =
             PacketType::from_bytes((&[0b0001_0000], PacketType::SPP_HEADER_POSITION)).unwrap();
@@ -359,17 +312,6 @@ mod tests {
 
     #[test]
     fn parse_secondary_header_flag_values() {
-        // Imperative implementation
-        assert_eq!(
-            SecondaryHeaderFlag::try_from(SecondaryHeaderFlag::NOT_PRESENT_VALUE).unwrap(),
-            SecondaryHeaderFlag::NotPresent,
-        );
-        assert_eq!(
-            SecondaryHeaderFlag::try_from(SecondaryHeaderFlag::PRESENT_VALUE).unwrap(),
-            SecondaryHeaderFlag::Present,
-        );
-        assert!(SecondaryHeaderFlag::try_from(2).is_err());
-
         // Declarative implementation
         let (_, result) = SecondaryHeaderFlag::from_bytes((
             &[0b0000_0000],
@@ -387,26 +329,6 @@ mod tests {
 
     #[test]
     fn parse_segmentation_flag() {
-        // Imperative implementation
-        assert_eq!(
-            SequenceFlags::try_from(0b00).unwrap(),
-            SequenceFlags::ContinuationSegment,
-        );
-        assert_eq!(
-            SequenceFlags::try_from(0b01).unwrap(),
-            SequenceFlags::StartSegment,
-        );
-        assert_eq!(
-            SequenceFlags::try_from(0b10).unwrap(),
-            SequenceFlags::EndSegment,
-        );
-        assert_eq!(
-            SequenceFlags::try_from(0b11).unwrap(),
-            SequenceFlags::Unsegmented,
-        );
-        assert!(SequenceFlags::try_from(42).is_err());
-        assert!(SequenceFlags::try_from(255).is_err());
-
         // Declarative implementation
         let spp_with_continuation_segment = [0, 0, 0b0000_0000];
         let (_, result) = SequenceFlags::from_bytes((
