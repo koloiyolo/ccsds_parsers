@@ -5,7 +5,7 @@ use deku::DekuContainerRead;
 use spacepacket::SpacePacket;
 
 const NANOS_IN_SECOND: f64 = 1_000_000_000.0;
-const ITERATIONS: usize = 1_000_000;
+const ITERATIONS: usize = 10_000_000;
 
 fn main() {
     let packet = vec![

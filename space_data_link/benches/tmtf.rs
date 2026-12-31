@@ -3,7 +3,7 @@ use std::time::Instant;
 
 use space_data_link::TelemetryTransferFrame;
 
-const ITERATIONS: usize = 1_000_000;
+const ITERATIONS: usize = 10_000_000;
 const NANOS_IN_SECOND: f64 = 1_000_000_000.0;
 
 fn main() {
