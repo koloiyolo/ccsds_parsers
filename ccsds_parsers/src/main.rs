@@ -18,14 +18,12 @@ fn main() {
         }
     };
     match arguments.protocol {
-        CcsdsProtocol::DataLinkTm => {
-            match TelemetryTransferFrame::try_from(frame[offset..].to_vec()) {
-                Ok(parsed_frame) => {
-                    println!("{parsed_frame}")
-                }
-                Err(e) => eprintln!("Failed to parse provided frame. \nReason: {e:?}"),
+        CcsdsProtocol::DataLinkTm => match TelemetryTransferFrame::try_from(&frame[offset..]) {
+            Ok(parsed_frame) => {
+                println!("{parsed_frame}")
             }
-        }
+            Err(e) => eprintln!("Failed to parse provided frame. \nReason: {e:?}"),
+        },
         CcsdsProtocol::DataLinkTc => match TelecommandTransferFrame::from_bytes((&frame, offset)) {
             Ok((_, tctf)) => println!("{tctf:#?}"),
             Err(e) => eprintln!("Failed to parse provided frame. \nReason: {e:?}"),

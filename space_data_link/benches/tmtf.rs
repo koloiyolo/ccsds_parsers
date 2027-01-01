@@ -7,12 +7,12 @@ const ITERATIONS: usize = 10_000_000;
 const NANOS_IN_SECOND: f64 = 1_000_000_000.0;
 
 fn main() {
-    let packet = vec![0xa5, 0xb3, 0x12, 0x34, 0xab, 0xcd, 0xff];
+    let packet = vec![0xa5_u8, 0xb3, 0x12, 0x34, 0xab, 0xcd, 0xff];
 
     let start = Instant::now();
 
     for _ in 0..ITERATIONS {
-        let _ = TelemetryTransferFrame::try_from(black_box(packet.clone()));
+        let _ = TelemetryTransferFrame::try_from(black_box(packet.as_slice()));
     }
     let declarative_elapsed = start.elapsed();
 
